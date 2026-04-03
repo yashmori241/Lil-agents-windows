@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<style>
+@import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Inter:wght@400;500;600&display=swap');
+
+* { margin:0; padding:0; box-sizing:border-box; }
+
+:root {
+  --bg:       #0d0e14;
+  --surface:  #13151f;
+  --border:   #1f2235;
+  --text:     #e2e4f0;
+  --muted:    #5a5f7a;
+  --accent:   #4ECDC4;
+  --accent2:  #FF6B9D;
+  --user-bg:  #1a1d2e;
+  --ai-text:  #c8cbe0;
+  --tool-bg:  #111320;
+  --err:      #ff6b6b;
+  --radius:   12px;
+}
+
+body {
+  font-family: 'Inter', system-ui, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  width: 450px; height: 340px;
+  border-radius: var(--radius);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--border);
+  box-shadow: 0 24px 64px rgba(0,0,0,0.7), 0 0 0 1px rgba(255,255,255,0.04);
+}
+
+/* ── Title bar ──────────────────────────────── */
+#titlebar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 12px;
+  height: 38px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+  cursor: default;
+  -webkit-app-region: no-drag;
+}
+
+#char-dot {
+  width: 9px; height: 9px;
+  border-radius: 50%;
+  background: var(--accent);
+  flex-shrink: 0;
+}
+
+#provider-label {
+  font: 600 11px/1 'JetBrains Mono', monospace;
+  letter-spacing: .5px;
+  color: var(--accent);
+  flex: 1;
+}
+
+.tb-btn {
+  background: none; border: none;
+  color: var(--muted); cursor: pointer;
+  font-size: 12px; padding: 4px 6px;
+  border-radius: 5px; line-height: 1;
+  transition: color .15s, background .15s;
+}
+.tb-btn:hover { color: var(--text); background: rgba(255,255,255,0.06); }
+
+/* ── Provider switcher ── */
+#prov-menu {
+  display: none;
+  position: absolute;
+  top: 42px; left: 12px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 4px;
+  z-index: 100;
+  box-shadow: 0 8px 24px rgba(0,0,0,0.5);
+}
+#prov-menu.open { display: block; }
+.prov-item {
+  display: flex; align-items: center; gap: 8px;
+  padding: 7px 12px;
+  font: 500 12px 'Inter', sans-serif;
+  color: var(--text);
+  cursor: pointer; border-radius: 5px;
+  white-space: nowrap;
+}
+.prov-item:hover { background: rgba(255,255,255,0.06); }
+.prov-item.active { color: var(--accent); }
+.prov-item .check { color: var(--accent); font-size: 10px; }
+
+/* ── Messages ────────────────────────────────── */
+#messages {
+  flex: 1; overflow-y: auto;
+  padding: 12px 14px;
+  display: flex; flex-direction: column;
+  gap: 10px;
+  scroll-behavior: smooth;
+}
+#messages::-webkit-scrollbar { width: 4px; }
+#messages::-webkit-scrollbar-track { background: transparent; }
+#messages::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+.msg { display: flex; flex-direction: column; gap: 3px; }
+
+.msg-user {
+  align-self: flex-end;
+  background: var(--user-bg);
+  border: 1px solid var(--border);
+  border-radius: 10px 10px 3px 10px;
+  padding: 7px 12px;
+  font-size: 13px; line-height: 1.5;
+  max-width: 85%;
+  word-break: break-word;
+}
+
+.msg-ai {
+  align-self: flex-start;
+  font: 13px/1.7 'JetBrains Mono', monospace;
+  color: var(--ai-text);
+  max-width: 100%;
+  word-break: break-word;
+  white-space: pre-wrap;
+}
+
+.msg-tool {
+  align-self: flex-start;
+  background: var(--tool-bg);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--accent);
+  border-radius: 3px 8px 8px 3px;
+  padding: 5px 10px;
+  font: 11px/1.5 'JetBrains Mono', monospace;
+  color: var(--muted);
+  max-width: 100%;
+}
+.msg-tool .tool-name { color: var(--accent); font-weight: 600; }
+
+.msg-error {
+  align-self: flex-start;
+  color: var(--err);
+  font: 12px/1.5 'JetBrains Mono', monospace;
+  max-width: 100%;
+}
+
+.msg-info {
+  align-self: center;
+  color: var(--muted);
+  font-size: 11px;
+  text-align: center;
+  line-height: 1.5;
+}
+
+/* Typing cursor */
+.cursor {
+  display: inline-block;
+  width: 7px; height: 14px;
+  background: var(--accent);
+  border-radius: 1px;
+  animation: blink .9s step-end infinite;
+  vertical-align: text-bottom;
+  margin-left: 1px;
+}
+@keyframes blink { 0%,100%{opacity:1} 50%{opacity:0} }
+
+/* ── Input ────────────────────────────────────── */
+#input-area {
+  display: flex; align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  background: var(--surface);
+  border-top: 1px solid var(--border);
+  flex-shrink: 0;
+}
+
+#input {
+  flex: 1;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  color: var(--text);
+  font: 13px 'Inter', sans-serif;
+  padding: 7px 12px;
+  outline: none;
+  transition: border-color .2s;
+  resize: none;
+  height: 36px;
+  min-height: 36px;
+  max-height: 80px;
+}
+#input:focus { border-color: var(--accent); }
+#input::placeholder { color: var(--muted); }
+#input:disabled { opacity: .5; }
+
+#send-btn {
+  background: var(--accent);
+  border: none; border-radius: 8px;
+  color: #000; cursor: pointer;
+  width: 34px; height: 34px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 14px;
+  transition: opacity .15s, transform .1s;
+  flex-shrink: 0;
+}
+#send-btn:hover { opacity: .85; }
+#send-btn:active { transform: scale(.93); }
+#send-btn:disabled { opacity: .3; cursor: default; }
+
+/* ── Status dot ───────────────────────────────── */
+#status {
+  width: 6px; height: 6px;
+  border-radius: 50%;
+  background: var(--muted);
+  flex-shrink: 0;
+  transition: background .3s;
+}
+#status.ready  { background: #2ecc71; }
+#status.busy   { background: #FFD166; animation: pulse .8s ease-in-out infinite; }
+#status.error  { background: var(--err); }
+@keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.4} }
+</style>
+</head>
+<body>
+
+<div id="titlebar">
+  <span id="char-dot"></span>
+  <span id="provider-label">CLAUDE</span>
+  <button class="tb-btn" id="prov-btn" title="Switch provider">⌄</button>
+  <span style="flex:1"></span>
+  <div id="status"></div>
+  <button class="tb-btn" id="new-btn"   title="New session">↺</button>
+  <button class="tb-btn" id="close-btn" title="Close">✕</button>
+</div>
+
+<!-- Provider menu -->
+<div id="prov-menu">
+  <div class="prov-item" data-p="claude">  <span class="check" id="chk-claude">✓</span> Claude Code</div>
+  <div class="prov-item" data-p="gemini">  <span class="check" id="chk-gemini" style="opacity:0">✓</span> Gemini CLI</div>
+  <div class="prov-item" data-p="codex">   <span class="check" id="chk-codex"  style="opacity:0">✓</span> OpenAI Codex</div>
+  <div class="prov-item" data-p="copilot"> <span class="check" id="chk-copilot" style="opacity:0">✓</span> GitHub Copilot</div>
+</div>
+
+<div id="messages"></div>
+
+<div id="input-area">
+  <textarea id="input" placeholder="Ask anything…" rows="1"></textarea>
+  <button id="send-btn">➤</button>
+</div>
+
+<script>
+const msgs      = document.getElementById('messages')
+const input     = document.getElementById('input')
+const sendBtn   = document.getElementById('send-btn')
+const statusDot = document.getElementById('status')
+const provLabel = document.getElementById('provider-label')
+const charDot   = document.getElementById('char-dot')
+
+const PROV_LABELS = { claude:'CLAUDE', gemini:'GEMINI', codex:'CODEX', copilot:'COPILOT' }
+const CHAR_COLORS = { BIT:'#4ECDC4', ZAP:'#FF6B9D' }
+
+let currentProvider = 'claude'
+let currentChar     = 'BIT'
+let aiMsgEl         = null   // current streaming ai message
+let busy            = false
+
+// ── Init ──────────────────────────────────────
+window.la.on('init', ({ provider, characterName }) => {
+  currentProvider = provider
+  currentChar     = characterName || 'BIT'
+  provLabel.textContent = PROV_LABELS[provider] || provider.toUpperCase()
+  charDot.style.background = CHAR_COLORS[currentChar] || '#4ECDC4'
+  updateProvMenu()
+
+  addInfo(`${characterName || 'BIT'} is connecting to ${provLabel.textContent}…`)
+})
+
+// ── Session events ────────────────────────────
+window.la.on('session-ready', () => {
+  setStatus('ready')
+  setInput(true)
+  addInfo('Session started. Say anything.')
+})
+
+window.la.on('session-info', (text) => {
+  addInfo(text); setStatus('ready'); setInput(true)
+})
+
+window.la.on('session-error', (text) => {
+  finishAI()
+  const el = makeMsg('msg-error')
+  el.textContent = '⚠ ' + text
+  setStatus('error'); setInput(true)
+})
+
+window.la.on('session-closed', (code) => {
+  finishAI()
+  addInfo(`Session ended (exit ${code}). Click ↺ to restart.`)
+  setStatus('error'); setInput(false)
+})
+
+// ── AI streaming ──────────────────────────────
+window.la.on('ai-text', (text) => {
+  if (!aiMsgEl) {
+    aiMsgEl = makeMsg('msg-ai')
+    addCursor(aiMsgEl)
+  }
+  // Append before cursor
+  const cursor = aiMsgEl.querySelector('.cursor')
+  if (cursor) {
+    cursor.insertAdjacentText('beforebegin', text)
+  } else {
+    aiMsgEl.textContent += text
+  }
+  scrollBottom()
+  setStatus('busy')
+})
+
+window.la.on('ai-tool', ({ name, input: inp }) => {
+  const el = makeMsg('msg-tool')
+  const inputStr = typeof inp === 'object'
+    ? Object.entries(inp).slice(0,3).map(([k,v]) => `${k}: ${String(v).slice(0,60)}`).join('  ·  ')
+    : String(inp).slice(0,80)
+  el.innerHTML = `<span class="tool-name">⚙ ${name}</span>  <span>${inputStr}</span>`
+  setStatus('busy')
+})
+
+window.la.on('ai-tool-result', (content) => {
+  // Silently update status; no need to show raw results
+  setStatus('busy')
+})
+
+window.la.on('ai-done', () => {
+  finishAI()
+  setStatus('ready')
+  setInput(true)
+  busy = false
+})
+
+// ── Helpers ────────────────────────────────────
+function makeMsg(cls) {
+  const el = document.createElement('div')
+  el.className = 'msg ' + cls
+  msgs.appendChild(el)
+  scrollBottom()
+  return el
+}
+
+function addInfo(text) {
+  const el = makeMsg('msg-info')
+  el.textContent = text
+}
+
+function addCursor(el) {
+  const c = document.createElement('span')
+  c.className = 'cursor'
+  el.appendChild(c)
+}
+
+function finishAI() {
+  if (aiMsgEl) {
+    aiMsgEl.querySelector('.cursor')?.remove()
+    aiMsgEl = null
+  }
+}
+
+function scrollBottom() {
+  msgs.scrollTop = msgs.scrollHeight
+}
+
+function setStatus(s) {
+  statusDot.className = s
+}
+
+function setInput(enabled) {
+  input.disabled   = !enabled
+  sendBtn.disabled = !enabled
+  if (enabled) input.focus()
+}
+
+// ── Send ─────────────────────────────────────
+function sendMessage() {
+  const text = input.value.trim()
+  if (!text || busy) return
+  busy = true
+
+  const el = makeMsg('msg-user')
+  el.textContent = text
+  input.value = ''
+  input.style.height = '36px'
+  setInput(false)
+  setStatus('busy')
+
+  window.la.sendMessage(text)
+}
+
+sendBtn.addEventListener('click', sendMessage)
+input.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && !e.shiftKey) {
+    e.preventDefault(); sendMessage()
+  }
+})
+
+// Auto-grow textarea
+input.addEventListener('input', () => {
+  input.style.height = '36px'
+  input.style.height = Math.min(input.scrollHeight, 80) + 'px'
+})
+
+// ── Provider menu ─────────────────────────────
+document.getElementById('prov-btn').addEventListener('click', (e) => {
+  e.stopPropagation()
+  document.getElementById('prov-menu').classList.toggle('open')
+})
+document.addEventListener('click', () => {
+  document.getElementById('prov-menu').classList.remove('open')
+})
+document.querySelectorAll('.prov-item').forEach(item => {
+  item.addEventListener('click', (e) => {
+    e.stopPropagation()
+    const p = item.dataset.p
+    if (p === currentProvider) return
+    currentProvider = p
+    provLabel.textContent = PROV_LABELS[p] || p.toUpperCase()
+    updateProvMenu()
+    document.getElementById('prov-menu').classList.remove('open')
+    msgs.innerHTML = ''
+    addInfo(`Switching to ${PROV_LABELS[p]}…`)
+    window.la.changeProvider(p)
+  })
+})
+
+function updateProvMenu() {
+  document.querySelectorAll('.prov-item .check').forEach(c => c.style.opacity = '0')
+  const chk = document.getElementById('chk-' + currentProvider)
+  if (chk) chk.style.opacity = '1'
+}
+
+// ── Toolbar buttons ───────────────────────────
+document.getElementById('close-btn').addEventListener('click', () => window.la.closeChat())
+document.getElementById('new-btn').addEventListener('click', () => {
+  finishAI()
+  msgs.innerHTML = ''
+  addInfo('Starting new session…')
+  busy = false; setStatus('ready'); setInput(false)
+  window.la.newSession()
+})
+</script>
+</body>
+</html>

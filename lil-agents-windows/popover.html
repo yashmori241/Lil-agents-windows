@@ -1,0 +1,552 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Lil Agents</title>
+<style>
+  :root {
+    --bg:       #12121f;
+    --title-bg: #0d0d1a;
+    --border:   #2a2a4a;
+    --text:     #e0e0f0;
+    --muted:    #666688;
+    --accent:   #5b6ee1;
+    --user-bg:  #1e1e38;
+    --ai-bg:    #151526;
+    --input-bg: #1a1a30;
+    --radius:   14px;
+    --font:     'Segoe UI', system-ui, sans-serif;
+    --mono:     'Cascadia Code', 'Consolas', monospace;
+  }
+
+  .theme-peach {
+    --bg:       #fff5f0;
+    --title-bg: #ffe8de;
+    --border:   #f0c0a8;
+    --text:     #2a1a10;
+    --muted:    #aa7766;
+    --accent:   #e06040;
+    --user-bg:  #fde8dc;
+    --ai-bg:    #fff8f5;
+    --input-bg: #fff0ea;
+  }
+
+  .theme-cloud {
+    --bg:       #f0f2f8;
+    --title-bg: #e4e8f4;
+    --border:   #c0c8e8;
+    --text:     #1a1a30;
+    --muted:    #7070a0;
+    --accent:   #4a5ec0;
+    --user-bg:  #dde2f8;
+    --ai-bg:    #f8f9ff;
+    --input-bg: #eaecfc;
+  }
+
+  .theme-moss {
+    --bg:       #0f1a12;
+    --title-bg: #0a1209;
+    --border:   #1e3824;
+    --text:     #c8e8c0;
+    --muted:    #5a8060;
+    --accent:   #4aaa66;
+    --user-bg:  #162018;
+    --ai-bg:    #111812;
+    --input-bg: #141c15;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: var(--font);
+    background: var(--bg);
+    color: var(--text);
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    border-radius: var(--radius);
+    overflow: hidden;
+    border: 1px solid var(--border);
+  }
+
+  /* ── Title Bar ── */
+  #titlebar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 0 12px;
+    height: 36px;
+    background: var(--title-bg);
+    border-bottom: 1px solid var(--border);
+    flex-shrink: 0;
+    -webkit-app-region: drag;
+    cursor: default;
+  }
+
+  #char-avatar {
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+
+  #char-name {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--accent);
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+    flex: 1;
+  }
+
+  #provider-select {
+    font-size: 10px;
+    color: var(--muted);
+    background: transparent;
+    border: none;
+    cursor: pointer;
+    -webkit-app-region: no-drag;
+    outline: none;
+    color: var(--muted);
+  }
+
+  #clear-btn {
+    background: transparent;
+    border: none;
+    color: var(--muted);
+    cursor: pointer;
+    font-size: 14px;
+    padding: 2px 4px;
+    border-radius: 4px;
+    -webkit-app-region: no-drag;
+    transition: color 0.15s;
+  }
+  #clear-btn:hover { color: var(--text); }
+
+  /* ── Message Area ── */
+  #messages {
+    flex: 1;
+    overflow-y: auto;
+    padding: 12px 0;
+    scroll-behavior: smooth;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  #messages::-webkit-scrollbar { width: 4px; }
+  #messages::-webkit-scrollbar-track { background: transparent; }
+  #messages::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+
+  .msg {
+    padding: 8px 14px;
+    font-size: 13px;
+    line-height: 1.55;
+    max-width: 100%;
+    word-break: break-word;
+  }
+
+  .msg.user {
+    background: var(--user-bg);
+    color: var(--text);
+    border-left: 2px solid var(--accent);
+    margin: 2px 8px;
+    border-radius: 8px;
+    font-size: 12.5px;
+  }
+
+  .msg.assistant {
+    background: var(--ai-bg);
+    color: var(--text);
+    margin: 2px 8px;
+    border-radius: 8px;
+  }
+
+  .msg.system-note {
+    color: var(--muted);
+    font-size: 11px;
+    text-align: center;
+    padding: 6px 14px;
+    font-style: italic;
+  }
+
+  .msg.error {
+    color: #ff8888;
+    background: #2a1010;
+    border-radius: 8px;
+    margin: 2px 8px;
+    font-size: 12px;
+  }
+
+  /* Code blocks inside messages */
+  .msg code {
+    font-family: var(--mono);
+    font-size: 11.5px;
+    background: rgba(0,0,0,0.2);
+    padding: 1px 4px;
+    border-radius: 3px;
+  }
+
+  .msg pre {
+    font-family: var(--mono);
+    font-size: 11.5px;
+    background: rgba(0,0,0,0.25);
+    padding: 8px;
+    border-radius: 6px;
+    overflow-x: auto;
+    margin-top: 6px;
+    white-space: pre-wrap;
+  }
+
+  /* Cursor blink during streaming */
+  .streaming::after {
+    content: '▋';
+    animation: blink-cur 0.8s step-end infinite;
+    color: var(--accent);
+  }
+  @keyframes blink-cur {
+    0%, 100% { opacity: 1; }
+    50%       { opacity: 0; }
+  }
+
+  /* ── Input Area ── */
+  #input-area {
+    display: flex;
+    align-items: flex-end;
+    gap: 8px;
+    padding: 8px 10px;
+    border-top: 1px solid var(--border);
+    background: var(--input-bg);
+    flex-shrink: 0;
+  }
+
+  #input {
+    flex: 1;
+    background: transparent;
+    border: none;
+    color: var(--text);
+    font-family: var(--font);
+    font-size: 13px;
+    resize: none;
+    outline: none;
+    max-height: 80px;
+    line-height: 1.5;
+  }
+
+  #input::placeholder { color: var(--muted); }
+
+  #send-btn {
+    width: 30px;
+    height: 30px;
+    border-radius: 8px;
+    background: var(--accent);
+    border: none;
+    color: white;
+    font-size: 14px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    transition: opacity 0.15s;
+  }
+  #send-btn:hover { opacity: 0.85; }
+  #send-btn:disabled { opacity: 0.3; cursor: not-allowed; }
+
+  /* API key prompt */
+  #key-prompt {
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    padding: 20px;
+    text-align: center;
+    flex: 1;
+  }
+  #key-prompt.visible { display: flex; }
+  #key-prompt h3 { font-size: 14px; color: var(--text); }
+  #key-prompt p  { font-size: 12px; color: var(--muted); }
+  #key-input {
+    width: 100%;
+    padding: 8px 12px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--input-bg);
+    color: var(--text);
+    font-size: 13px;
+    outline: none;
+  }
+  #key-input:focus { border-color: var(--accent); }
+  #key-save {
+    padding: 8px 24px;
+    border-radius: 8px;
+    background: var(--accent);
+    color: white;
+    border: none;
+    cursor: pointer;
+    font-size: 13px;
+  }
+</style>
+</head>
+<body id="root">
+
+<!-- Title Bar -->
+<div id="titlebar">
+  <svg id="char-avatar" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg">
+    <circle cx="10" cy="10" r="9" fill="#55b87e"/>
+    <circle cx="7"  cy="9"  r="2.5" fill="white"/>
+    <circle cx="13" cy="9"  r="2.5" fill="white"/>
+    <circle cx="7.8" cy="9.5" r="1.2" fill="#1a2a1a"/>
+    <circle cx="13.8" cy="9.5" r="1.2" fill="#1a2a1a"/>
+    <path d="M7 13 Q10 16 13 13" stroke="#3d9a63" stroke-width="1.5" fill="none" stroke-linecap="round"/>
+  </svg>
+  <span id="char-name">Byte</span>
+  <select id="provider-select">
+    <option value="claude">Claude</option>
+    <option value="openai">OpenAI</option>
+    <option value="claude-cli">Claude CLI</option>
+    <option value="gemini-cli">Gemini CLI</option>
+  </select>
+  <button id="clear-btn" title="Clear chat">↺</button>
+</div>
+
+<!-- Messages -->
+<div id="messages">
+  <div class="msg system-note" id="welcome-msg"></div>
+</div>
+
+<!-- API Key Prompt -->
+<div id="key-prompt">
+  <h3>Set your API key</h3>
+  <p>Paste your Anthropic or OpenAI API key below.<br>Stored locally on this machine only.</p>
+  <input id="key-input" type="password" placeholder="sk-ant-... or sk-..."/>
+  <button id="key-save">Save & Start</button>
+</div>
+
+<!-- Input -->
+<div id="input-area">
+  <textarea id="input" rows="1" placeholder="Ask anything…"></textarea>
+  <button id="send-btn">↑</button>
+</div>
+
+<script>
+  // ── State ────────────────────────────────────────────────────────────────────
+  let charName    = 'Byte'
+  let provider    = 'claude'
+  let hasApiKey   = false
+  let busy        = false
+  let history     = []   // [{role, content}]
+  let streamEl    = null
+
+  const messagesEl   = document.getElementById('messages')
+  const inputEl      = document.getElementById('input')
+  const sendBtn      = document.getElementById('send-btn')
+  const providerSel  = document.getElementById('provider-select')
+  const charNameEl   = document.getElementById('char-name')
+  const welcomeEl    = document.getElementById('welcome-msg')
+  const keyPromptEl  = document.getElementById('key-prompt')
+  const keyInputEl   = document.getElementById('key-input')
+  const keySaveEl    = document.getElementById('key-save')
+  const clearBtn     = document.getElementById('clear-btn')
+
+  // ── Theme ─────────────────────────────────────────────────────────────────────
+  function applyTheme(t) {
+    document.body.className = ''
+    if (t && t !== 'midnight') document.body.classList.add('theme-' + t)
+  }
+
+  // ── Init ──────────────────────────────────────────────────────────────────────
+  window.electronAPI.on('init', ({ charName: cn, theme, provider: prov, hasApiKey: hak }) => {
+    charName  = cn
+    provider  = prov
+    hasApiKey = hak
+
+    applyTheme(theme)
+    charNameEl.textContent = cn
+    providerSel.value = prov
+
+    // Set avatar color based on character
+    const avatar = document.getElementById('char-avatar')
+    if (cn === 'Pixel') {
+      avatar.querySelector('circle').setAttribute('fill', '#e07840')
+      avatar.querySelector('path').setAttribute('stroke', '#c86030')
+    }
+
+    if (!hasApiKey && (prov === 'claude' || prov === 'openai')) {
+      showKeyPrompt()
+    } else {
+      welcomeEl.textContent = `Hey! I'm ${cn}. What can I help you with?`
+    }
+  })
+
+  window.electronAPI.on('theme-changed', (t) => applyTheme(t))
+
+  // ── Key Prompt ─────────────────────────────────────────────────────────────────
+  function showKeyPrompt() {
+    keyPromptEl.classList.add('visible')
+    inputEl.parentElement.style.display = 'none'
+  }
+
+  function hideKeyPrompt() {
+    keyPromptEl.classList.remove('visible')
+    inputEl.parentElement.style.display = ''
+    welcomeEl.textContent = `Hey! I'm ${charName}. What can I help you with?`
+  }
+
+  keySaveEl.addEventListener('click', () => {
+    const key = keyInputEl.value.trim()
+    if (!key) return
+    const p = key.startsWith('sk-ant') ? 'claude' : 'openai'
+    window.electronAPI.saveApiKey({ provider: p, apiKey: key })
+    provider = p
+    hasApiKey = true
+    providerSel.value = p
+    hideKeyPrompt()
+  })
+
+  keyInputEl.addEventListener('keydown', e => { if (e.key === 'Enter') keySaveEl.click() })
+
+  // ── Messages ───────────────────────────────────────────────────────────────────
+  function addMsg(role, text) {
+    const div = document.createElement('div')
+    div.className = 'msg ' + role
+    div.textContent = text
+    messagesEl.appendChild(div)
+    messagesEl.scrollTop = messagesEl.scrollHeight
+    return div
+  }
+
+  function addNote(text) {
+    const div = document.createElement('div')
+    div.className = 'msg system-note'
+    div.textContent = text
+    messagesEl.appendChild(div)
+    messagesEl.scrollTop = messagesEl.scrollHeight
+  }
+
+  function startStream() {
+    streamEl = document.createElement('div')
+    streamEl.className = 'msg assistant streaming'
+    streamEl.textContent = ''
+    messagesEl.appendChild(streamEl)
+    messagesEl.scrollTop = messagesEl.scrollHeight
+    return streamEl
+  }
+
+  // Simple markdown-ish rendering for the final message
+  function renderText(el, text) {
+    // Convert code blocks
+    text = text.replace(/```(\w*)\n?([\s\S]*?)```/g, (_, lang, code) => {
+      return `<pre>${escHtml(code.trim())}</pre>`
+    })
+    // Inline code
+    text = text.replace(/`([^`]+)`/g, '<code>$1</code>')
+    // Bold
+    text = text.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+    // Newlines
+    text = text.replace(/\n/g, '<br>')
+    el.innerHTML = text
+  }
+
+  function escHtml(s) {
+    return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+  }
+
+  // ── Send Message ─────────────────────────────────────────────────────────────
+  async function send() {
+    const text = inputEl.value.trim()
+    if (!text || busy) return
+
+    if (!hasApiKey && (provider === 'claude' || provider === 'openai')) {
+      showKeyPrompt(); return
+    }
+
+    busy = true
+    sendBtn.disabled = true
+    inputEl.value = ''
+    inputEl.style.height = 'auto'
+
+    // Remove welcome if present
+    if (welcomeEl.parentNode) welcomeEl.remove()
+
+    addMsg('user', text)
+    history.push({ role: 'user', content: text })
+
+    streamEl = startStream()
+    let fullText = ''
+
+    window.electronAPI.sendMessage({ messages: history, provider })
+
+    const onChunk = (chunk) => {
+      fullText += chunk
+      streamEl.textContent = fullText
+      messagesEl.scrollTop = messagesEl.scrollHeight
+    }
+
+    const onDone = () => {
+      streamEl.classList.remove('streaming')
+      if (fullText) {
+        renderText(streamEl, fullText)
+        history.push({ role: 'assistant', content: fullText })
+      }
+      busy = false
+      sendBtn.disabled = false
+      streamEl = null
+    }
+
+    const onError = (err) => {
+      if (streamEl) {
+        streamEl.remove()
+        streamEl = null
+      }
+      const div = document.createElement('div')
+      div.className = 'msg error'
+      div.textContent = '⚠ ' + err
+      messagesEl.appendChild(div)
+      busy = false
+      sendBtn.disabled = false
+    }
+
+    window.electronAPI.on('ai-chunk', onChunk)
+    window.electronAPI.on('ai-done', () => { onDone(); cleanup() })
+    window.electronAPI.on('ai-error', (err) => { onError(err); cleanup() })
+
+    function cleanup() {
+      window.electronAPI.off('ai-chunk', onChunk)
+    }
+  }
+
+  sendBtn.addEventListener('click', send)
+
+  inputEl.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send() }
+  })
+
+  // Auto-resize textarea
+  inputEl.addEventListener('input', () => {
+    inputEl.style.height = 'auto'
+    inputEl.style.height = Math.min(inputEl.scrollHeight, 80) + 'px'
+  })
+
+  // Provider switch
+  providerSel.addEventListener('change', () => {
+    provider = providerSel.value
+    addNote(`Switched to ${providerSel.options[providerSel.selectedIndex].text}`)
+  })
+
+  // Clear chat
+  clearBtn.addEventListener('click', () => {
+    history = []
+    messagesEl.innerHTML = ''
+    const note = document.createElement('div')
+    note.className = 'msg system-note'
+    note.textContent = 'Chat cleared.'
+    messagesEl.appendChild(note)
+  })
+
+  // Focus input on load
+  setTimeout(() => inputEl.focus(), 100)
+</script>
+</body>
+</html>

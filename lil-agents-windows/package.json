@@ -1,0 +1,32 @@
+{
+  "name": "lil-agents-windows",
+  "version": "1.0.0",
+  "description": "Tiny AI companions that live above your Windows taskbar",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "build": "electron-builder --win --x64",
+    "build:portable": "electron-builder --win portable"
+  },
+  "devDependencies": {
+    "electron": "^30.0.0",
+    "electron-builder": "^24.13.0"
+  },
+  "build": {
+    "appId": "com.lilagents.windows",
+    "productName": "Lil Agents",
+    "directories": { "output": "dist" },
+    "win": {
+      "target": [
+        { "target": "nsis", "arch": ["x64"] },
+        { "target": "portable", "arch": ["x64"] }
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true
+    }
+  },
+  "author": "lil-agents-windows contributors",
+  "license": "MIT"
+}

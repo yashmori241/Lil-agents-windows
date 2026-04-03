@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: transparent;
+    overflow: hidden;
+    width: 100vw;
+    height: 100vh;
+    position: relative;
+    user-select: none;
+  }
+
+  /* ── Character Container ── */
+  .character {
+    position: absolute;
+    bottom: 0;
+    width: 72px;
+    height: 100px;
+    cursor: pointer;
+    transition: filter 0.15s;
+    will-change: transform, left;
+  }
+
+  .character:hover { filter: brightness(1.15); }
+
+  .character.hidden { display: none; }
+
+  /* ── SVG Walking Animation ── */
+  .char-svg {
+    width: 72px;
+    height: 100px;
+    overflow: visible;
+  }
+
+  /* Leg animations - alternating walk cycle */
+  .leg-left  { transform-origin: 28px 62px; animation: leg-l 0.55s ease-in-out infinite; }
+  .leg-right { transform-origin: 44px 62px; animation: leg-r 0.55s ease-in-out infinite; }
+  .arm-left  { transform-origin: 20px 42px; animation: arm-l 0.55s ease-in-out infinite; }
+  .arm-right { transform-origin: 52px 42px; animation: arm-r 0.55s ease-in-out infinite; }
+  .body-bob  { animation: body-bob 0.275s ease-in-out infinite alternate; }
+
+  @keyframes leg-l {
+    0%   { transform: rotate(-22deg); }
+    50%  { transform: rotate(22deg); }
+    100% { transform: rotate(-22deg); }
+  }
+  @keyframes leg-r {
+    0%   { transform: rotate(22deg); }
+    50%  { transform: rotate(-22deg); }
+    100% { transform: rotate(22deg); }
+  }
+  @keyframes arm-l {
+    0%   { transform: rotate(18deg); }
+    50%  { transform: rotate(-18deg); }
+    100% { transform: rotate(18deg); }
+  }
+  @keyframes arm-r {
+    0%   { transform: rotate(-18deg); }
+    50%  { transform: rotate(18deg); }
+    100% { transform: rotate(-18deg); }
+  }
+  @keyframes body-bob {
+    from { transform: translateY(0px); }
+    to   { transform: translateY(2px); }
+  }
+
+  /* Paused = no animation */
+  .char-paused .leg-left,
+  .char-paused .leg-right,
+  .char-paused .arm-left,
+  .char-paused .arm-right,
+  .char-paused .body-bob {
+    animation-play-state: paused;
+  }
+
+  /* Idle blink */
+  .eye { animation: blink 4s ease-in-out infinite; }
+  .eye2 { animation: blink 4s ease-in-out infinite 0.1s; }
+  @keyframes blink {
+    0%, 90%, 100% { transform: scaleY(1); }
+    94%, 97%      { transform: scaleY(0.1); }
+  }
+
+  /* Flipped (walking left) */
+  .char-flipped { transform: scaleX(-1); }
+
+  /* ── Thinking Bubble ── */
+  .bubble {
+    position: absolute;
+    background: #1e1e30;
+    border: 1px solid #4444aa;
+    border-radius: 12px;
+    padding: 4px 10px;
+    font-family: 'Segoe UI', system-ui, sans-serif;
+    font-size: 11px;
+    color: #ccc;
+    white-space: nowrap;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.2s;
+    bottom: 96px;
+    transform: translateX(-50%);
+    z-index: 10;
+  }
+  .bubble.visible { opacity: 1; }
+  .bubble.done {
+    background: #1e3020;
+    border-color: #44aa66;
+    color: #88ffaa;
+  }
+</style>
+</head>
+<body>
+
+<!-- BYTE (green) -->
+<div class="character char-paused" id="byte" data-name="Byte" style="left: 30%">
+  <div class="bubble" id="bubble-byte"></div>
+  <svg class="char-svg" viewBox="0 0 72 100" xmlns="http://www.w3.org/2000/svg">
+    <g class="body-bob">
+      <!-- Shadow -->
+      <ellipse cx="36" cy="98" rx="18" ry="4" fill="rgba(0,0,0,0.15)"/>
+
+      <!-- Legs -->
+      <g class="leg-left">
+        <rect x="22" y="62" width="11" height="24" rx="5.5" fill="#4a9e70"/>
+        <rect x="21" y="80" width="13" height="7" rx="3.5" fill="#3a8060"/>
+      </g>
+      <g class="leg-right">
+        <rect x="39" y="62" width="11" height="24" rx="5.5" fill="#4a9e70"/>
+        <rect x="38" y="80" width="13" height="7" rx="3.5" fill="#3a8060"/>
+      </g>
+
+      <!-- Arms -->
+      <g class="arm-left">
+        <rect x="10" y="38" width="14" height="10" rx="5" fill="#55b87e"/>
+      </g>
+      <g class="arm-right">
+        <rect x="48" y="38" width="14" height="10" rx="5" fill="#55b87e"/>
+      </g>
+
+      <!-- Body -->
+      <rect x="18" y="30" width="36" height="36" rx="12" fill="#55b87e"/>
+
+      <!-- Belly dot -->
+      <circle cx="36" cy="48" r="5" fill="#3d9a63" opacity="0.6"/>
+
+      <!-- Head -->
+      <ellipse cx="36" cy="20" rx="18" ry="17" fill="#66cc8f"/>
+
+      <!-- Eyes -->
+      <g class="eye" style="transform-origin:29px 18px">
+        <circle cx="29" cy="18" r="5" fill="white"/>
+        <circle cx="30" cy="19" r="2.5" fill="#1a2a1a"/>
+        <circle cx="31" cy="17.5" r="1" fill="white"/>
+      </g>
+      <g class="eye2" style="transform-origin:43px 18px">
+        <circle cx="43" cy="18" r="5" fill="white"/>
+        <circle cx="44" cy="19" r="2.5" fill="#1a2a1a"/>
+        <circle cx="45" cy="17.5" r="1" fill="white"/>
+      </g>
+
+      <!-- Smile -->
+      <path d="M 30 26 Q 36 31 42 26" stroke="#3d9a63" stroke-width="2" fill="none" stroke-linecap="round"/>
+    </g>
+  </svg>
+</div>
+
+<!-- PIXEL (orange) -->
+<div class="character char-paused" id="pixel" data-name="Pixel" style="left: 65%">
+  <div class="bubble" id="bubble-pixel"></div>
+  <svg class="char-svg" viewBox="0 0 72 100" xmlns="http://www.w3.org/2000/svg">
+    <g class="body-bob">
+      <!-- Shadow -->
+      <ellipse cx="36" cy="98" rx="18" ry="4" fill="rgba(0,0,0,0.15)"/>
+
+      <!-- Legs -->
+      <g class="leg-left">
+        <rect x="22" y="62" width="11" height="24" rx="5.5" fill="#cc6633"/>
+        <rect x="21" y="80" width="13" height="7" rx="3.5" fill="#aa4422"/>
+      </g>
+      <g class="leg-right">
+        <rect x="39" y="62" width="11" height="24" rx="5.5" fill="#cc6633"/>
+        <rect x="38" y="80" width="13" height="7" rx="3.5" fill="#aa4422"/>
+      </g>
+
+      <!-- Arms -->
+      <g class="arm-left">
+        <rect x="10" y="38" width="14" height="10" rx="5" fill="#e07840"/>
+      </g>
+      <g class="arm-right">
+        <rect x="48" y="38" width="14" height="10" rx="5" fill="#e07840"/>
+      </g>
+
+      <!-- Body -->
+      <rect x="18" y="30" width="36" height="36" rx="10" fill="#e07840"/>
+
+      <!-- Stripes -->
+      <rect x="18" y="42" width="36" height="4" rx="2" fill="#c86030" opacity="0.5"/>
+      <rect x="18" y="52" width="36" height="4" rx="2" fill="#c86030" opacity="0.5"/>
+
+      <!-- Head (slightly squarer) -->
+      <rect x="18" y="4" rx="12" ry="12" width="36" height="30" fill="#f08850"/>
+
+      <!-- Eyes -->
+      <g class="eye" style="transform-origin:28px 17px">
+        <rect x="23" y="12" width="10" height="10" rx="3" fill="white"/>
+        <circle cx="29" cy="18" r="3" fill="#1a1a00"/>
+        <circle cx="30.5" cy="16" r="1.2" fill="white"/>
+      </g>
+      <g class="eye2" style="transform-origin:44px 17px">
+        <rect x="39" y="12" width="10" height="10" rx="3" fill="white"/>
+        <circle cx="43" cy="18" r="3" fill="#1a1a00"/>
+        <circle cx="44.5" cy="16" r="1.2" fill="white"/>
+      </g>
+
+      <!-- Smile -->
+      <path d="M 28 27 Q 36 33 44 27" stroke="#c86030" stroke-width="2" fill="none" stroke-linecap="round"/>
+    </g>
+  </svg>
+</div>
+
+<script>
+// ── Walking Physics (ported from Swift) ─────────────────────────────────────
+const WALK_DURATION = 9.0   // seconds per walk cycle
+const CHAR_WIDTH = 72
+
+const chars = {
+  Byte: {
+    el: document.getElementById('byte'),
+    bubbleEl: document.getElementById('bubble-byte'),
+    pos: 0.3,           // 0..1 across screen
+    goRight: true,
+    walking: false,
+    paused: true,
+    pauseEnd: performance.now() / 1000 + 1.5,
+    walkStart: 0,
+    walkStartPos: 0,
+    walkEndPos: 0,
+    accelStart: 2.5,
+    fullSpeedStart: 3.2,
+    decelStart: 7.2,
+    walkStop: 8.0,
+    thinking: false,
+    thinkingPhrase: '',
+    done: false,
+    doneExpiry: 0,
+    popoverOpen: false,
+    visible: true
+  },
+  Pixel: {
+    el: document.getElementById('pixel'),
+    bubbleEl: document.getElementById('bubble-pixel'),
+    pos: 0.68,
+    goRight: false,
+    walking: false,
+    paused: true,
+    pauseEnd: performance.now() / 1000 + 9.0,
+    walkStart: 0,
+    walkStartPos: 0,
+    walkEndPos: 0,
+    accelStart: 3.2,
+    fullSpeedStart: 4.0,
+    decelStart: 7.5,
+    walkStop: 8.4,
+    thinking: false,
+    thinkingPhrase: '',
+    done: false,
+    doneExpiry: 0,
+    popoverOpen: false,
+    visible: true
+  }
+}
+
+const THINK_PHRASES = ['hmm...','thinking...','one sec...','ok hold on','let me check','working on it','almost...','bear with me','on it!','gimme a sec','processing...','hang tight','just a moment','figuring it out','crunching...','reading...','cooking...','vibing...','digging in','connecting dots','calculating...']
+const DONE_PHRASES  = ['done!','all set!','ready!','here you go','got it!','finished!','ta-da!','voilà!','boom!','there ya go!']
+
+function movementPosition(t, c) {
+  const dIn  = c.fullSpeedStart - c.accelStart
+  const dLin = c.decelStart - c.fullSpeedStart
+  const dOut = c.walkStop - c.decelStart
+  const v    = 1.0 / (dIn / 2 + dLin + dOut / 2)
+
+  if (t <= c.accelStart)      return 0
+  if (t <= c.fullSpeedStart)  { const dt = t - c.accelStart;      return v * dt * dt / (2 * dIn) }
+  if (t <= c.decelStart)      { const dt = t - c.fullSpeedStart;  return v * dIn / 2 + v * dt }
+  if (t <= c.walkStop)        {
+    const dt = t - c.decelStart
+    return v * dIn / 2 + v * dLin + v * (dt - dt * dt / (2 * dOut))
+  }
+  return 1.0
+}
+
+function startWalk(c) {
+  const now = performance.now() / 1000
+  c.paused    = false
+  c.walking   = true
+  c.walkStart = now
+
+  // Decide direction
+  if (c.pos > 0.85)      c.goRight = false
+  else if (c.pos < 0.15) c.goRight = true
+  else                   c.goRight = Math.random() > 0.5
+
+  c.walkStartPos = c.pos
+  const dist = 0.15 + Math.random() * 0.25
+  c.walkEndPos = c.goRight
+    ? Math.min(c.pos + dist, 0.95)
+    : Math.max(c.pos - dist, 0.05)
+
+  // Avoid overlapping the other character
+  const other = Object.values(chars).find(x => x !== c)
+  if (other && Math.abs(c.walkEndPos - other.pos) < 0.1) {
+    c.walkEndPos = c.goRight
+      ? Math.max(c.walkStartPos, other.pos - 0.1)
+      : Math.min(c.walkStartPos, other.pos + 0.1)
+  }
+
+  c.el.classList.remove('char-paused')
+}
+
+function enterPause(c) {
+  c.walking = false
+  c.paused  = true
+  c.el.classList.add('char-paused')
+  c.pauseEnd = performance.now() / 1000 + 5 + Math.random() * 8
+}
+
+function updateBubble(c) {
+  const now = performance.now() / 1000
+  const bubble = c.bubbleEl
+
+  if (c.popoverOpen) { bubble.classList.remove('visible'); return }
+
+  if (c.done) {
+    if (now > c.doneExpiry) { c.done = false; bubble.classList.remove('visible', 'done'); return }
+    bubble.classList.add('visible', 'done')
+    bubble.classList.remove('done')  // re-trigger
+    void bubble.offsetWidth
+    bubble.classList.add('done')
+    bubble.textContent = c.donePhrase
+    return
+  }
+
+  if (c.thinking) {
+    if (!bubble.classList.contains('visible') || !c.thinkingPhrase) {
+      c.thinkingPhrase = THINK_PHRASES[Math.floor(Math.random() * THINK_PHRASES.length)]
+    }
+    bubble.textContent = c.thinkingPhrase
+    bubble.classList.add('visible')
+    bubble.classList.remove('done')
+  } else {
+    bubble.classList.remove('visible')
+  }
+}
+
+function tick() {
+  const now = performance.now() / 1000
+  const screenW = window.innerWidth
+
+  for (const [name, c] of Object.entries(chars)) {
+    if (!c.visible || c.popoverOpen) continue
+
+    if (c.paused) {
+      if (now >= c.pauseEnd) startWalk(c)
+    } else if (c.walking) {
+      const elapsed = now - c.walkStart
+      const walkNorm = elapsed >= WALK_DURATION ? 1.0 : movementPosition(elapsed, c)
+      c.pos = c.walkStartPos + (c.walkEndPos - c.walkStartPos) * walkNorm
+
+      if (elapsed >= WALK_DURATION) enterPause(c)
+    }
+
+    // Position on screen
+    const travelW = screenW - CHAR_WIDTH
+    const x = travelW * c.pos
+    c.el.style.left = x + 'px'
+
+    // Flip direction
+    const svgGroup = c.el.querySelector('.body-bob').parentElement
+    if (c.goRight) {
+      c.el.style.transform = ''
+    } else {
+      c.el.style.transform = 'scaleX(-1)'
+    }
+
+    // Bubble position
+    c.bubbleEl.style.left = (CHAR_WIDTH / 2) + 'px'
+
+    updateBubble(c)
+  }
+
+  requestAnimationFrame(tick)
+}
+
+// ── Click / Hover ─────────────────────────────────────────────────────────────
+function setupChar(name, c) {
+  c.el.addEventListener('mouseenter', () => {
+    window.electronAPI.setIgnoreMouseEvents(false)
+  })
+  c.el.addEventListener('mouseleave', () => {
+    window.electronAPI.setIgnoreMouseEvents(true)
+  })
+  c.el.addEventListener('click', () => {
+    // Get screen position of character center
+    const rect = c.el.getBoundingClientRect()
+    // getBoundingClientRect gives window-relative coords; we need screen coords
+    // window.screenX / screenY gives the window's position on screen
+    const screenX = window.screenX + rect.left + rect.width / 2
+    const screenY = window.screenY + rect.top
+
+    window.electronAPI.openPopover(name, screenX, screenY)
+  })
+}
+
+for (const [name, c] of Object.entries(chars)) setupChar(name, c)
+
+// ── IPC Events ─────────────────────────────────────────────────────────────────
+window.electronAPI.on('popover-closed', (charName) => {
+  const c = chars[charName]
+  if (c) {
+    c.popoverOpen = false
+    c.thinking    = false
+    c.el.classList.remove('char-paused')
+    c.pauseEnd = performance.now() / 1000 + 1.5
+  }
+})
+
+window.electronAPI.on('toggle-char', ({ name, visible }) => {
+  const c = chars[name]
+  if (c) {
+    c.visible = visible
+    c.el.classList.toggle('hidden', !visible)
+  }
+})
+
+// Mark character as "thinking" when popover opens and AI is busy
+// This is communicated via custom events from popover window via main
+window.electronAPI.on('char-thinking', ({ charName, thinking }) => {
+  const c = chars[charName]
+  if (c) {
+    c.thinking = thinking
+    if (!thinking) {
+      c.done      = true
+      c.donePhrase = DONE_PHRASES[Math.floor(Math.random() * DONE_PHRASES.length)]
+      c.doneExpiry = performance.now() / 1000 + 3.0
+    }
+  }
+})
+
+// Load initial settings
+window.electronAPI.getSettings().then(s => {
+  if (!s.byteVisible)  { chars.Byte.visible  = false; chars.Byte.el.classList.add('hidden')  }
+  if (!s.pixelVisible) { chars.Pixel.visible = false; chars.Pixel.el.classList.add('hidden') }
+})
+
+requestAnimationFrame(tick)
+</script>
+</body>
+</html>
